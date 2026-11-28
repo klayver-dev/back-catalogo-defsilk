@@ -7,9 +7,9 @@
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "allowImportingTsExtensions": true,
-    "noEmit": true,
-    "types": ["node"]
+    // Imports com ".ts" viram ".js" ao compilar (build da Vercel); tsx roda os .ts direto em dev.
+    "rewriteRelativeImportExtensions": true,
+    "noEmit": true
   },
   "include": ["src/**/*.ts", "generated/**/*.ts", "prisma/**/*.ts", "scripts/**/*.ts", "prisma.config.ts", "vitest.config.ts"],
   "exclude": ["node_modules", "dist"]
