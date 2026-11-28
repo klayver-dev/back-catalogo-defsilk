@@ -184,6 +184,14 @@ export class ProductRepository implements ProductRepositoryInterface {
     return this.findById(id, { activeOnly: false });
   }
 
+  async findAllMediaPathnames() {
+    const [images, videos] = await Promise.all([
+      prisma.productImage.findMany({ select: { pathname: true } }),
+      prisma.product.findMany({ where: { videoPathname: { not: null } }, select: { videoPathname: true } }),
+    ]);
+    return [...images.map(image => image.pathname), ...videos.map(video => video.videoPathname!)];
+  }
+
   async delete(id: string) {
     const result = await prisma.product.deleteMany({ where: { id } });
     return result.count > 0;

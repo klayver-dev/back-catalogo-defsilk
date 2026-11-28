@@ -30,6 +30,9 @@ type UploadedMedia = {
   video?: StoredFile & { name: string | null };
 };
 
+// Arquivos muito recentes podem ser de um envio em andamento: a faxina não toca neles.
+const ORPHAN_MIN_AGE_MS = 10 * 60 * 1000;
+
 const notFound = () => new AppError('Produto não encontrado.', 404, 'NOT_FOUND');
 
 function parsePayload(raw: unknown): ProductPayload {
@@ -184,6 +187,33 @@ export class ProductService {
     const pathnames = current.images.map(image => image.pathname);
     if (current.videoPathname) pathnames.push(current.videoPathname);
     await this.storage.removeQuietly(pathnames);
+
+    // Aproveita para remover sobras de exclusões anteriores que tenham falhado.
+    try {
+      await this.cleanupOrphanMedia();
+    } catch (error) {
+      console.error('[storage] faxina de arquivos sem uso falhou:', error);
+    }
+  }
+
+  /**
+   * Remove do Blob os arquivos do catálogo que nenhum produto usa mais.
+   * Só considera as pastas deste catálogo e ignora arquivos enviados há menos de 10 minutos.
+   */
+  async cleanupOrphanMedia() {
+    const [files, used] = await Promise.all([
+      this.storage.listCatalogFiles(),
+      this.productRepository.findAllMediaPathnames(),
+    ]);
+
+    const inUse = new Set(used);
+    const limit = Date.now() - ORPHAN_MIN_AGE_MS;
+    const orphans = files
+      .filter(file => !inUse.has(file.pathname) && file.uploadedAt.getTime() < limit)
+      .map(file => file.pathname);
+
+    await this.storage.removeQuietly(orphans);
+    return { removed: orphans.length };
   }
 
   /* ---------- Auxiliares ---------- */

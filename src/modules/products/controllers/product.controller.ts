@@ -67,6 +67,14 @@ export class ProductController {
     }
   }
 
+  async cleanupMedia(_req: Request, res: Response, next: NextFunction) {
+    try {
+      return res.status(200).json(await this.productService.cleanupOrphanMedia());
+    } catch (error) {
+      return next(error);
+    }
+  }
+
   async delete(req: Request, res: Response, next: NextFunction) {
     try {
       await this.productService.delete(req.params.id);

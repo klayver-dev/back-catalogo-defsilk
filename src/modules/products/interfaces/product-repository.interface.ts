@@ -9,4 +9,6 @@ export interface ProductRepositoryInterface {
   update(id: string, data: ProductWriteData): Promise<ProductDTO>;
   setActive(id: string, active: boolean): Promise<ProductDTO | null>;
   delete(id: string): Promise<boolean>;
+  /** Todos os arquivos do Blob ainda usados por algum produto (fotos e vídeos). */
+  findAllMediaPathnames(): Promise<string[]>;
 }

@@ -174,6 +174,34 @@ describe('ProductService', () => {
     await expect(service.delete(created.id)).rejects.toMatchObject({ statusCode: 404 });
   });
 
+  it('faxina remove do storage só arquivos do catálogo sem uso e antigos', async () => {
+    const kept = await service.create(payload({ images: [{ source: 'upload', index: 0 }] }), { images: [fakePng()] });
+    const keptPath = repository.rows.find(row => row.dto.id === kept.id)!.snapshot.images[0].pathname;
+
+    // Sobra de uma exclusão que falhou antes + um envio recente ainda em andamento.
+    storage.stored.add('products/images/sobra.jpg');
+    storage.uploadedAt.set('products/images/sobra.jpg', new Date(Date.now() - 60 * 60 * 1000));
+    storage.stored.add('products/images/recente.jpg');
+    storage.uploadedAt.set('products/images/recente.jpg', new Date());
+
+    const result = await service.cleanupOrphanMedia();
+
+    expect(result).toEqual({ removed: 1 });
+    expect(storage.stored.has('products/images/sobra.jpg')).toBe(false);
+    expect(storage.stored.has('products/images/recente.jpg')).toBe(true);
+    expect(storage.stored.has(keptPath)).toBe(true);
+  });
+
+  it('ao excluir um produto também limpa sobras antigas do storage', async () => {
+    const created = await service.create(payload(), { images: [] });
+    storage.stored.add('products/videos/sobra.mp4');
+    storage.uploadedAt.set('products/videos/sobra.mp4', new Date(Date.now() - 60 * 60 * 1000));
+
+    await service.delete(created.id);
+
+    expect(storage.stored.has('products/videos/sobra.mp4')).toBe(false);
+  });
+
   it('catálogo público só mostra produtos visíveis', async () => {
     const created = await service.create(payload(), { images: [] });
     await service.setVisibility(created.id, { active: false });

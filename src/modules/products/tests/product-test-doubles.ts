@@ -50,6 +50,13 @@ export class ProductRepositoryInMemory implements ProductRepositoryInterface {
     return row.dto;
   }
 
+  async findAllMediaPathnames() {
+    return this.rows.flatMap(row => [
+      ...row.snapshot.images.map(image => image.pathname),
+      ...(row.snapshot.videoPathname ? [row.snapshot.videoPathname] : []),
+    ]);
+  }
+
   async delete(id: string) {
     const before = this.rows.length;
     this.rows = this.rows.filter(row => row.dto.id !== id);
@@ -112,6 +119,7 @@ export class ProductRepositoryInMemory implements ProductRepositoryInterface {
 /** Storage falso que registra uploads e remoções (sem rede). */
 export class FakeStorage implements StorageServiceInterface {
   stored = new Set<string>();
+  uploadedAt = new Map<string, Date>();
   removed: string[] = [];
   failUploads = false;
 
@@ -121,8 +129,13 @@ export class FakeStorage implements StorageServiceInterface {
     return validated.map(({ file, contentType, extension }) => {
       const pathname = `products/${kind}s/${randomUUID()}.${extension}`;
       this.stored.add(pathname);
+      this.uploadedAt.set(pathname, new Date(Date.now() - 60 * 60 * 1000));
       return { url: `https://blob.test/${pathname}`, pathname, contentType, size: file.size };
     });
+  }
+
+  async listCatalogFiles() {
+    return [...this.stored].map(pathname => ({ pathname, uploadedAt: this.uploadedAt.get(pathname) ?? new Date() }));
   }
 
   async removeQuietly(pathnames: string[]) {

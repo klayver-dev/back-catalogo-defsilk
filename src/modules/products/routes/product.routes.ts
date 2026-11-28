@@ -19,6 +19,7 @@ export function createAdminProductRoutes(controller: ProductController = new Pro
   routes.get('/', (req, res, next) => controller.listAdmin(req, res, next));
   routes.get('/:id', (req, res, next) => controller.getAdmin(req, res, next));
   routes.post('/', productMediaUpload, (req, res, next) => controller.create(req, res, next));
+  routes.post('/media/cleanup', (req, res, next) => controller.cleanupMedia(req, res, next));
   routes.put('/:id', productMediaUpload, (req, res, next) => controller.update(req, res, next));
   routes.patch('/:id/visibility', (req, res, next) => controller.setVisibility(req, res, next));
   routes.delete('/:id', (req, res, next) => controller.delete(req, res, next));
