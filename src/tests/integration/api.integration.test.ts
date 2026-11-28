@@ -13,7 +13,8 @@ const run = process.env.RUN_INTEGRATION === '1';
 const ORIGIN = 'http://localhost:3000';
 const email = `integracao-${randomUUID()}@teste.local`;
 const password = 'senha-de-integracao-123';
-const categoryName = `Categoria teste ${randomUUID().slice(0, 8)}`;
+const newAdminEmail = `novo-admin-${randomUUID()}@teste.local`;
+const categoryName =`Categoria teste ${randomUUID().slice(0, 8)}`;
 
 function refreshCookie(res: request.Response) {
   const cookies = ([] as string[]).concat(res.headers['set-cookie'] ?? []);
@@ -38,11 +39,34 @@ describe.runIf(run)('API (integração)', () => {
   afterAll(async () => {
     await prisma.product.deleteMany({ where: { category: { name: categoryName } } });
     await prisma.category.deleteMany({ where: { name: categoryName } });
-    await prisma.admin.deleteMany({ where: { id: adminId } }); // sessões e tokens saem em cascata
+    await prisma.admin.deleteMany({ where: { OR: [{ id: adminId }, { email: newAdminEmail }] } }); // sessões saem em cascata
     await prisma.$disconnect();
   });
 
+  it('administrador autenticado cadastra outro que consegue entrar', async () => {
+    expect((await request(app).post('/admin/admins').send({})).status).toBe(401);
+
+    const login = await request(app).post('/auth/login').send({ email, password });
+    const auth = { Authorization: `Bearer ${login.body.accessToken}` };
+
+    const created = await request(app)
+      .post('/admin/admins')
+      .set(auth)
+      .send({ name: 'Novo admin', email: newAdminEmail, password: 'senha-do-novo-admin' });
+    expect(created.status).toBe(201);
+    expect(created.body).not.toHaveProperty('passwordHash');
+    expect((await request(app).post('/admin/admins').set(auth).send({ name: 'X', email: newAdminEmail, password: 'senha-do-novo-admin' })).status).toBe(409);
+
+    const list = await request(app).get('/admin/admins').set(auth);
+    expect(list.body.map((a: { email: string }) => a.email)).toContain(newAdminEmail);
+    expect(JSON.stringify(list.body)).not.toMatch(/passwordHash|\$2[aby]\$/);
+
+    const newLogin = await request(app).post('/auth/login').send({ email: newAdminEmail, password: 'senha-do-novo-admin' });
+    expect(newLogin.status).toBe(200);
+  });
+
   it('fluxo de sessão: login, acesso, rotação, reutilização e logout', async () => {
+    const startedAt = new Date();
     const bad = await request(app).post('/auth/login').send({ email, password: 'errada' });
     expect(bad.status).toBe(401);
 
@@ -93,7 +117,7 @@ describe.runIf(run)('API (integração)', () => {
     expect(refreshCookie(logout)).toMatch(/Expires=Thu, 01 Jan 1970/);
     expect((await refresh(secondCookie)).status).toBe(401);
 
-    const sessions = await prisma.session.findMany({ where: { adminId }, orderBy: { createdAt: 'asc' } });
+    const sessions = await prisma.session.findMany({ where: { adminId, createdAt: { gte: startedAt } }, orderBy: { createdAt: 'asc' } });
     expect(sessions.map(session => session.revokedReason)).toEqual(['REUSE_DETECTED', 'LOGOUT']);
   });
 

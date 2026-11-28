@@ -11,7 +11,7 @@ import type { AuthRepositoryInterface, PublicAdmin } from '../interfaces/auth-re
 import { AuthRepository } from '../repositories/auth.repository.ts';
 import { adminSetupSchema, loginSchema } from '../schemas/auth.schema.ts';
 
-const BCRYPT_ROUNDS = 12;
+export const BCRYPT_ROUNDS = 12;
 // Hash usado para equalizar o tempo de resposta quando o e-mail não existe (gerado uma única vez).
 let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= bcrypt.hash('senha-inexistente', BCRYPT_ROUNDS));

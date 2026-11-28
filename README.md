@@ -16,6 +16,7 @@ src/
     auth/          login, refresh, logout, me + sessões
     products/      catálogo público e CRUD administrativo
     categories/    listagem, criação, renomear, ordenar, excluir
+    admins/        listar e cadastrar administradores (painel)
     settings/      configurações da loja + backup (JSON)
     storage/       único ponto de acesso ao Vercel Blob + validação de arquivos
   tests/integration/  teste HTTP ponta a ponta (opcional)
@@ -60,7 +61,7 @@ Migrations: use `npm run prisma:migrate` apenas em desenvolvimento para criar no
 - **Logout** (`POST /auth/logout`): revoga a sessão (`LOGOUT`) e limpa o cookie.
 - **CSRF**: as rotas que usam o cookie exigem o cabeçalho `X-CSRF-Protection: 1` e, quando o navegador envia `Origin`, ela precisa estar em `CORS_ORIGINS`. As demais rotas usam `Authorization: Bearer` (não é enviado automaticamente pelo navegador).
 - **Rate limit** em login (10 falhas/15 min por IP) e refresh.
-- Não há cadastro público de administradores: use `npm run admin:create`.
+- Não há cadastro público de administradores. O primeiro é criado com `npm run admin:create`; depois, qualquer administrador logado cadastra outros pelo painel (Administradores).
 
 ## Endpoints
 
@@ -86,6 +87,8 @@ Migrations: use `npm run prisma:migrate` apenas em desenvolvimento para criar no
 | PATCH | `/admin/categories/:id` | Bearer | `{ name }` |
 | PUT | `/admin/categories/order` | Bearer | `{ ids: [...] }` (todas, na nova ordem) |
 | DELETE | `/admin/categories/:id` | Bearer | 409 se houver produtos |
+| GET | `/admin/admins` | Bearer | lista administradores (sem senha) |
+| POST | `/admin/admins` | Bearer | `{ name, email, password }` cadastra administrador |
 | PUT | `/admin/settings` | Bearer | atualiza configurações |
 | GET | `/admin/backup` | Bearer | exporta tudo em JSON |
 

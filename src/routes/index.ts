@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { authMiddleware } from '../middlewares/auth.middleware.ts';
+import { createAdminUserRoutes } from '../modules/admins/routes/admin.routes.ts';
 import { createAuthRoutes } from '../modules/auth/routes/auth.routes.ts';
 import {
   createAdminCategoryRoutes,
@@ -35,6 +36,7 @@ const admin = Router();
 admin.use(noStore, authMiddleware);
 admin.use('/products', createAdminProductRoutes());
 admin.use('/categories', createAdminCategoryRoutes());
+admin.use('/admins', createAdminUserRoutes());
 admin.use(createAdminSettingsRoutes());
 routes.use('/admin', admin);
 
