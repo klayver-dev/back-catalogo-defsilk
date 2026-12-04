@@ -7,6 +7,8 @@ export function createAdminUserRoutes(controller: AdminController = new AdminCon
 
   routes.get('/', (req, res, next) => controller.list(req, res, next));
   routes.post('/', (req, res, next) => controller.create(req, res, next));
+  routes.patch('/:id', (req, res, next) => controller.update(req, res, next));
+  routes.delete('/:id', (req, res, next) => controller.delete(req, res, next));
 
   return routes;
 }

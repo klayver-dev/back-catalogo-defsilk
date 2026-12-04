@@ -18,7 +18,7 @@ try {
   console.log(created ? `Administrador criado: ${admin.email}` : `Senha redefinida para: ${admin.email}`);
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
-  console.error('Não foi possível criar o administrador. Verifique ADMIN_EMAIL e ADMIN_PASSWORD (mín. 10 caracteres).');
+  console.error('Não foi possível criar o administrador. Verifique ADMIN_EMAIL e ADMIN_PASSWORD (mín. 6 caracteres).');
   console.error(message);
   process.exitCode = 1;
 } finally {

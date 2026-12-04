@@ -19,4 +19,21 @@ export class AdminController {
       return next(error);
     }
   }
+
+  async update(req: Request, res: Response, next: NextFunction) {
+    try {
+      return res.status(200).json(await this.adminService.update(req.params.id, req.body, res.locals.auth));
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  async delete(req: Request, res: Response, next: NextFunction) {
+    try {
+      await this.adminService.delete(req.params.id, res.locals.auth);
+      return res.status(204).send();
+    } catch (error) {
+      return next(error);
+    }
+  }
 }

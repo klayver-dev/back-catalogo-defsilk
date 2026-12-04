@@ -22,4 +22,33 @@ export class AdminRepository implements AdminRepositoryInterface {
   async create(data: { name: string; email: string; passwordHash: string }) {
     return toDTO(await prisma.admin.create({ data, select }));
   }
+
+  async findById(id: string) {
+    const admin = await prisma.admin.findUnique({ where: { id }, select });
+    return admin ? toDTO(admin) : null;
+  }
+
+  async findIdByEmail(email: string) {
+    const admin = await prisma.admin.findUnique({ where: { email }, select: { id: true } });
+    return admin?.id ?? null;
+  }
+
+  async update(id: string, data: { name: string; email: string; passwordHash?: string }) {
+    return toDTO(await prisma.admin.update({ where: { id }, data, select }));
+  }
+
+  async delete(id: string) {
+    // Sessões e refresh tokens saem junto (onDelete: Cascade): o acesso acaba na hora.
+    await prisma.admin.delete({ where: { id } });
+  }
+
+  async count() {
+    return prisma.admin.count();
+  }
+
+  async revokeSessions(adminId: string, exceptSessionId?: string) {
+    await prisma.session.deleteMany({
+      where: { adminId, ...(exceptSessionId ? { id: { not: exceptSessionId } } : {}) },
+    });
+  }
 }
