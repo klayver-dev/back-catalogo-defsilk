@@ -185,11 +185,27 @@ export class ProductRepository implements ProductRepositoryInterface {
   }
 
   async findAllMediaPathnames() {
-    const [images, videos] = await Promise.all([
+    const [images, videos, quoted] = await Promise.all([
       prisma.productImage.findMany({ select: { pathname: true } }),
       prisma.product.findMany({ where: { videoPathname: { not: null } }, select: { videoPathname: true } }),
+      // Foto copiada para um orçamento continua em uso mesmo depois de sair do produto.
+      prisma.quoteItem.findMany({ where: { imagePathname: { not: null } }, select: { imagePathname: true }, distinct: ['imagePathname'] }),
     ]);
-    return [...images.map(image => image.pathname), ...videos.map(video => video.videoPathname!)];
+    return [
+      ...images.map(image => image.pathname),
+      ...videos.map(video => video.videoPathname!),
+      ...quoted.map(item => item.imagePathname!),
+    ];
+  }
+
+  async findQuotedPathnames(pathnames: string[]) {
+    if (pathnames.length === 0) return [];
+    const rows = await prisma.quoteItem.findMany({
+      where: { imagePathname: { in: pathnames } },
+      select: { imagePathname: true },
+      distinct: ['imagePathname'],
+    });
+    return rows.map(row => row.imagePathname!);
   }
 
   async delete(id: string) {

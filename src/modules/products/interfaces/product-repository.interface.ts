@@ -9,6 +9,8 @@ export interface ProductRepositoryInterface {
   update(id: string, data: ProductWriteData): Promise<ProductDTO>;
   setActive(id: string, active: boolean): Promise<ProductDTO | null>;
   delete(id: string): Promise<boolean>;
-  /** Todos os arquivos do Blob ainda usados por algum produto (fotos e vídeos). */
+  /** Todos os arquivos do Blob ainda em uso: fotos e vídeos de produtos e fotos guardadas em orçamentos. */
   findAllMediaPathnames(): Promise<string[]>;
+  /** Dos arquivos informados, os que algum orçamento ainda usa (não podem ser apagados). */
+  findQuotedPathnames(pathnames: string[]): Promise<string[]>;
 }

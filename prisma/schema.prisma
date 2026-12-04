@@ -95,6 +95,7 @@ model Product {
   images        ProductImage[]
   tiers         PriceTier[]
   groups        OptionGroup[]
+  quoteItems    QuoteItem[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
@@ -155,6 +156,164 @@ model OptionChoice {
 
   @@index([groupId])
   @@map("option_choices")
+}
+
+/* ==========================================================
+   Orçamentos
+   Cliente é texto livre no próprio orçamento (não existe cadastro de clientes).
+   Valores monetários em centavos (Int). Cada publicação congela uma versão.
+   ========================================================== */
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  VIEWED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum QuoteVersionStatus {
+  /// Em edição (no máximo uma por orçamento).
+  DRAFT
+  /// Versão ativa no link público (no máximo uma por orçamento).
+  PUBLISHED
+  /// Publicada antes e substituída por uma versão mais nova.
+  SUPERSEDED
+}
+
+enum QuoteDiscountType {
+  /// Valor fixo em centavos.
+  FIXED
+  /// Percentual em pontos-base (1250 = 12,50%).
+  PERCENT
+}
+
+enum QuoteEventType {
+  CREATED
+  UPDATED
+  ITEM_ADDED
+  ITEM_REMOVED
+  PUBLISHED
+  VIEWED
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  VERSION_CREATED
+  VERSION_PUBLISHED
+  VERSION_DISCARDED
+  DUPLICATED
+}
+
+model Quote {
+  id             String         @id @default(uuid()) @db.Uuid
+  /// Número exibido (0001, 0002...). Nunca usado como identificador público.
+  number         Int            @unique @default(autoincrement())
+  status         QuoteStatus    @default(DRAFT)
+  /// Token aleatório do link público; criado na primeira publicação e mantido entre versões.
+  publicToken    String?        @unique
+  publishedAt    DateTime?
+  viewCount      Int            @default(0)
+  firstViewedAt  DateTime?
+  lastViewedAt   DateTime?
+  /// Decisão do cliente sobre a versão publicada atual.
+  decidedAt      DateTime?
+  decisionName   String?
+  decisionReason String?
+  versions       QuoteVersion[]
+  events         QuoteEvent[]
+  views          QuoteView[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("quotes")
+}
+
+model QuoteVersion {
+  id                 String             @id @default(uuid()) @db.Uuid
+  quoteId            String             @db.Uuid
+  quote              Quote              @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  version            Int
+  status             QuoteVersionStatus @default(DRAFT)
+  client             String
+  title              String             @default("")
+  description        String             @default("")
+  issueDate          DateTime           @db.Date
+  validUntil         DateTime           @db.Date
+  deliveryTime       String             @default("")
+  paymentTerms       String             @default("")
+  notes              String             @default("")
+  discountType       QuoteDiscountType  @default(FIXED)
+  /// Centavos (FIXED) ou pontos-base (PERCENT).
+  discountValue      Int                @default(0)
+  /// Totais calculados no servidor no momento do salvamento.
+  subtotalCents      Int                @default(0)
+  itemsDiscountCents Int                @default(0)
+  discountCents      Int                @default(0)
+  totalCents         Int                @default(0)
+  publishedAt        DateTime?
+  items              QuoteItem[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@unique([quoteId, version])
+  @@index([quoteId, status])
+  @@map("quote_versions")
+}
+
+/// Cópia (snapshot) do produto no momento em que entrou no orçamento.
+model QuoteItem {
+  id             String       @id @default(uuid()) @db.Uuid
+  versionId      String       @db.Uuid
+  version        QuoteVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  /// Produto de origem; vira null se o produto for excluído (o snapshot continua).
+  productId      String?      @db.Uuid
+  product        Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  position       Int
+  name           String
+  description    String       @default("")
+  /// Como a quantidade é contada (ex.: "lote c/ 100 un.").
+  unitLabel      String       @default("")
+  imageUrl       String?
+  /// Arquivo no Blob: enquanto um orçamento usar a foto, ela não é apagada.
+  imagePathname  String?
+  quantity       Int
+  unitPriceCents Int
+  discountCents  Int          @default(0)
+  totalCents     Int
+
+  @@index([versionId, position])
+  @@index([productId])
+  @@index([imagePathname])
+  @@map("quote_items")
+}
+
+/// Linha do tempo do orçamento (nunca é editada, só acrescentada).
+model QuoteEvent {
+  id          String         @id @default(uuid()) @db.Uuid
+  quoteId     String         @db.Uuid
+  quote       Quote          @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  version     Int?
+  type        QuoteEventType
+  description String
+  createdAt   DateTime       @default(now())
+
+  @@index([quoteId, createdAt])
+  @@map("quote_events")
+}
+
+/// Uma abertura do link público. `visitId` é aleatório e gerado na aba do cliente (sem IP nem cookies).
+model QuoteView {
+  id        String   @id @default(uuid()) @db.Uuid
+  quoteId   String   @db.Uuid
+  quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  visitId   String
+  createdAt DateTime @default(now())
+
+  @@index([quoteId, visitId, createdAt])
+  @@map("quote_views")
 }
 
 /// Configurações da loja (registro único, id = 1).

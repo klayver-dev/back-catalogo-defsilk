@@ -88,9 +88,24 @@ Migrations: use `npm run prisma:migrate` apenas em desenvolvimento para criar no
 | PUT | `/admin/categories/order` | Bearer | `{ ids: [...] }` (todas, na nova ordem) |
 | DELETE | `/admin/categories/:id` | Bearer | 409 se houver produtos |
 | GET | `/admin/admins` | Bearer | lista administradores (sem senha) |
-| POST | `/admin/admins` | Bearer | `{ name, email, password }` cadastra administrador |
+| POST | `/admin/admins` | Bearer | `{ name, email, password }` cadastra administrador (senha mín. 6) |
+| PATCH | `/admin/admins/:id` | Bearer | `{ name, email, password? }` edita; senha vazia mantém a atual, senha nova encerra as outras sessões |
+| DELETE | `/admin/admins/:id` | Bearer | exclui (não permite a própria conta nem o último administrador) |
 | PUT | `/admin/settings` | Bearer | atualiza configurações |
 | GET | `/admin/backup` | Bearer | exporta tudo em JSON |
+| GET | `/admin/quotes` | Bearer | orçamentos (resumo, status, visualizações) |
+| POST | `/admin/quotes` | Bearer | cria orçamento (versão 1 em rascunho) com itens |
+| GET | `/admin/quotes/:id` | Bearer | detalhes: versões, itens, histórico |
+| PUT | `/admin/quotes/:id/draft` | Bearer | salva o rascunho (dados + itens; adiciona/remove produtos) |
+| DELETE | `/admin/quotes/:id/draft` | Bearer | descarta o rascunho de uma nova versão |
+| POST | `/admin/quotes/:id/publish` | Bearer | publica o rascunho: gera o link (token) e status ENVIADO |
+| POST | `/admin/quotes/:id/versions` | Bearer | abre nova versão a partir da publicada |
+| POST | `/admin/quotes/:id/duplicate` | Bearer | novo orçamento copiando a versão mais recente |
+| DELETE | `/admin/quotes/:id` | Bearer | exclui (só se nunca foi publicado) |
+| GET | `/quotes/:token` | público | orçamento publicado, sem ids internos |
+| POST | `/quotes/:token/views` | público | `{ visitId }` registra abertura (1 por visita a cada 30 min) |
+| POST | `/quotes/:token/accept` | público | `{ name }` aceita (bloqueado se vencido ou já respondido) |
+| POST | `/quotes/:token/reject` | público | `{ reason? }` recusa |
 
 Erros seguem `{ message, code?, issues?: [{ path, message }] }`.
 
@@ -108,6 +123,15 @@ Erros seguem `{ message, code?, issues?: [{ path, message }] }`.
 ```
 
 `images` define a ordem final (a primeira é a capa). `video` pode ser `null`, `{ type: "url", url }` ou `{ type: "file", source: "existing" | "upload" }`.
+
+### Orçamentos
+
+- Valores em **centavos** (inteiros); desconto geral `FIXED` em centavos ou `PERCENT` em pontos-base (1250 = 12,50%), arredondado meio-para-cima só com inteiros. Totais enviados pelo navegador são ignorados: o servidor recalcula tudo.
+- Status: `DRAFT` → `SENT` (publicado) → `VIEWED` (primeira abertura) → `ACCEPTED`/`REJECTED`; `EXPIRED` quando passa a validade (aplicado ao listar/abrir).
+- Versões: no máximo um rascunho e uma publicada por orçamento. Publicar uma nova versão marca a anterior como `SUPERSEDED` (fica no histórico), mantém o mesmo link e zera a resposta do cliente.
+- Itens guardam um snapshot (nome, descrição, foto, preço). Fotos referenciadas por orçamentos não são apagadas do Blob quando o produto muda ou é excluído.
+- Link público: token aleatório de 192 bits (`base64url`, 32 caracteres); token inválido responde 404. Rotas públicas com rate limit e `Cache-Control: no-store`.
+- Publicar, registrar visualização e responder usam transação com `SELECT ... FOR UPDATE` no orçamento.
 
 ## Imagens e vídeos (Vercel Blob)
 

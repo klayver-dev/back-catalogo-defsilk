@@ -107,6 +107,19 @@ describe('ProductService', () => {
     expect(storage.stored.has(keep.pathname)).toBe(true);
   });
 
+  it('não apaga do storage foto que está guardada em orçamento (troca, exclusão e faxina)', async () => {
+    const created = await service.create(payload({ images: [{ source: 'upload', index: 0 }] }), { images: [fakePng()] });
+    const [photo] = repository.rows[0].snapshot.images;
+    repository.quotedPathnames.add(photo.pathname);
+
+    await service.update(created.id, payload({ images: [{ source: 'upload', index: 0 }] }), { images: [fakePng('nova.png')] });
+    expect(storage.removed).not.toContain(photo.pathname);
+
+    await service.delete(created.id);
+    expect(storage.removed).not.toContain(photo.pathname);
+    expect(storage.stored.has(photo.pathname)).toBe(true);
+  });
+
   it('mantém as imagens antigas se a atualização falhar e descarta as novas', async () => {
     const created = await service.create(payload({ images: [{ source: 'upload', index: 0 }] }), {
       images: [fakePng()],

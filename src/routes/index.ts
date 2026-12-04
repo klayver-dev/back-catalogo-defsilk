@@ -10,6 +10,7 @@ import {
   createAdminProductRoutes,
   createPublicProductRoutes,
 } from '../modules/products/routes/product.routes.ts';
+import { createAdminQuoteRoutes, createPublicQuoteRoutes } from '../modules/quotes/routes/quote.routes.ts';
 import {
   createAdminSettingsRoutes,
   createPublicSettingsRoutes,
@@ -26,7 +27,10 @@ const routes = Router();
 // Público (catálogo)
 routes.use('/products', createPublicProductRoutes());
 routes.use('/categories', createPublicCategoryRoutes());
-routes.use('/settings', createPublicSettingsRoutes());
+// Configurações mudam pelo painel e precisam aparecer na hora: sem cache.
+routes.use('/settings', noStore, createPublicSettingsRoutes());
+// Orçamento pelo link exclusivo (token aleatório). Sempre atual: status muda com a resposta do cliente.
+routes.use('/quotes', noStore, createPublicQuoteRoutes());
 
 // Sessão
 routes.use('/auth', noStore, createAuthRoutes());
@@ -37,6 +41,7 @@ admin.use(noStore, authMiddleware);
 admin.use('/products', createAdminProductRoutes());
 admin.use('/categories', createAdminCategoryRoutes());
 admin.use('/admins', createAdminUserRoutes());
+admin.use('/quotes', createAdminQuoteRoutes());
 admin.use(createAdminSettingsRoutes());
 routes.use('/admin', admin);
 

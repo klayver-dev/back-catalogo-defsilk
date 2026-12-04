@@ -10,6 +10,8 @@ export class ProductRepositoryInMemory implements ProductRepositoryInterface {
   rows: Row[] = [];
   categories = new Map<string, string>();
   failNextWrite = false;
+  /** Fotos usadas por orçamentos (simula quote_items.imagePathname). */
+  quotedPathnames = new Set<string>();
 
   async findMany({ activeOnly }: { activeOnly: boolean }) {
     return this.rows.map(row => row.dto).filter(product => !activeOnly || product.active);
@@ -51,10 +53,17 @@ export class ProductRepositoryInMemory implements ProductRepositoryInterface {
   }
 
   async findAllMediaPathnames() {
-    return this.rows.flatMap(row => [
-      ...row.snapshot.images.map(image => image.pathname),
-      ...(row.snapshot.videoPathname ? [row.snapshot.videoPathname] : []),
-    ]);
+    return [
+      ...this.rows.flatMap(row => [
+        ...row.snapshot.images.map(image => image.pathname),
+        ...(row.snapshot.videoPathname ? [row.snapshot.videoPathname] : []),
+      ]),
+      ...this.quotedPathnames,
+    ];
+  }
+
+  async findQuotedPathnames(pathnames: string[]) {
+    return pathnames.filter(pathname => this.quotedPathnames.has(pathname));
   }
 
   async delete(id: string) {

@@ -163,7 +163,7 @@ export class ProductService {
     if (current.videoType === 'FILE' && current.videoPathname && !keepsVideoFile) {
       removed.push(current.videoPathname);
     }
-    await this.storage.removeQuietly(removed);
+    await this.removeUnquoted(removed);
 
     return product;
   }
@@ -186,7 +186,7 @@ export class ProductService {
 
     const pathnames = current.images.map(image => image.pathname);
     if (current.videoPathname) pathnames.push(current.videoPathname);
-    await this.storage.removeQuietly(pathnames);
+    await this.removeUnquoted(pathnames);
 
     // Aproveita para remover sobras de exclusões anteriores que tenham falhado.
     try {
@@ -217,6 +217,12 @@ export class ProductService {
   }
 
   /* ---------- Auxiliares ---------- */
+
+  /** Remove mídias que saíram do produto, menos as fotos guardadas em orçamentos (snapshot). */
+  private async removeUnquoted(pathnames: string[]) {
+    const quoted = new Set(await this.productRepository.findQuotedPathnames(pathnames));
+    await this.storage.removeQuietly(pathnames.filter(pathname => !quoted.has(pathname)));
+  }
 
   private async assertCategory(categoryId: string) {
     if (!(await this.productRepository.categoryExists(categoryId))) {
