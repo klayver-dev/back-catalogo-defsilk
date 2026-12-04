@@ -281,11 +281,9 @@ export class QuoteService {
     return this.detail(copy.id);
   }
 
+  /** Exclui o orçamento com todas as versões e o histórico; se estava publicado, o link deixa de funcionar (404). */
   async delete(id: unknown) {
     const quote = await this.findOrFail(id);
-    if (quote.publicToken || quote.versions.some(version => version.status !== 'DRAFT')) {
-      throw conflict('Orçamentos já publicados não podem ser excluídos, para preservar o histórico.', 'QUOTE_PUBLISHED');
-    }
     await this.quoteRepository.delete(quote.id);
   }
 

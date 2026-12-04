@@ -257,9 +257,12 @@ describe('QuoteService', () => {
       expect((await service.get(quote.id)).events[0].description).toContain('0002');
     });
 
-    it('só exclui orçamento que nunca foi publicado', async () => {
+    it('exclui rascunho e orçamento publicado; o link público para de funcionar', async () => {
       const published = await publishNew();
-      await expect(service.delete(published.id)).rejects.toMatchObject({ statusCode: 409, code: 'QUOTE_PUBLISHED' });
+      await service.delete(published.id);
+      await expect(service.get(published.id)).rejects.toMatchObject({ statusCode: 404 });
+      await expect(service.getPublic(published.publicToken)).rejects.toMatchObject({ statusCode: 404 });
+
       const draftOnly = await service.create(draft());
       await service.delete(draftOnly.id);
       await expect(service.get(draftOnly.id)).rejects.toMatchObject({ statusCode: 404 });

@@ -101,7 +101,7 @@ Migrations: use `npm run prisma:migrate` apenas em desenvolvimento para criar no
 | POST | `/admin/quotes/:id/publish` | Bearer | publica o rascunho: gera o link (token) e status ENVIADO |
 | POST | `/admin/quotes/:id/versions` | Bearer | abre nova versão a partir da publicada |
 | POST | `/admin/quotes/:id/duplicate` | Bearer | novo orçamento copiando a versão mais recente |
-| DELETE | `/admin/quotes/:id` | Bearer | exclui (só se nunca foi publicado) |
+| DELETE | `/admin/quotes/:id` | Bearer | exclui com versões e histórico; se publicado, o link passa a responder 404 |
 | GET | `/quotes/:token` | público | orçamento publicado, sem ids internos |
 | POST | `/quotes/:token/views` | público | `{ visitId }` registra abertura (1 por visita a cada 30 min) |
 | POST | `/quotes/:token/accept` | público | `{ name }` aceita (bloqueado se vencido ou já respondido) |
